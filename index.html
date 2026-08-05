@@ -3,19 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pizza Dough Scaler</title>
+  <title>Pizza Dough Scaler & Guide</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 500px; margin: 30px auto; padding: 20px; background: #f9f9f9; }
-    .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-    h2 { margin-top: 0; color: #333; }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 550px; margin: 30px auto; padding: 20px; background: #f9f9f9; color: #333; }
+    .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    h2, h3 { margin-top: 0; color: #111; }
     .input-row { display: flex; gap: 12px; }
     .input-group { flex: 1; margin-bottom: 14px; }
     label { display: block; margin-bottom: 4px; font-weight: 600; color: #555; font-size: 14px; }
     input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
     .summary-box { background: #eef6ff; padding: 12px; border-radius: 6px; font-weight: 600; color: #1e40af; margin-bottom: 16px; text-align: center; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 10px; }
     th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
     th { background: #f0f0f0; }
+    
+    /* Method Section Styles */
+    ol { padding-left: 20px; margin-bottom: 0; }
+    li { margin-bottom: 12px; line-height: 1.5; font-size: 15px; }
+    .time-highlight { font-weight: 700; color: #d97706; background: #fffbebfb; padding: 2px 6px; border-radius: 4px; border: 1px solid #fef3c7; }
   </style>
 </head>
 <body>
@@ -35,8 +40,8 @@
 
     <div class="input-row">
       <div class="input-group">
-        <label for="hours">Fermentation (Hours):</label>
-        <input type="number" id="hours" value="24" step="0.5" oninput="calculate()">
+        <label for="hours">Ball Proof Time (Hrs):</label>
+        <input type="number" id="hours" value="16" step="0.5" oninput="calculate()">
       </div>
       <div class="input-group">
         <label for="temp">Room Temp (°C):</label>
@@ -58,6 +63,25 @@
     </table>
   </div>
 
+  <div class="card">
+    <h3>📋 Step-by-Step Method</h3>
+    <ol>
+      <li>Pour the majority of the water (<span id="waterMain">0</span>g) into bowl.</li>
+      <li>Add the yeast (<span id="yeastQty">0</span>g) to the water and stir until fully dissolved.</li>
+      <li>Mix in all of the flour (<span id="flourQty">0</span>g).</li>
+      <li>Make a small indent in the mixture and pour in the salt (<span id="saltQty">0</span>g).</li>
+      <li>Pour the remaining splash of water (<span id="waterSplash">0</span>g) into the well and around the bowl.</li>
+      <li>Mix everything together until no dry flour remains. Once formed, transfer to your work surface.</li>
+      <li>Knead for approximately <strong>10 minutes</strong> (aiming for a target dough temperature of <strong>23°C</strong>).</li>
+      <li>Place the dough in a container with a lid on and let it rest for <strong>10 minutes</strong>.</li>
+      <li>Transfer back to the worktop and ball into one smooth, tight master ball.</li>
+      <li>Place back in the covered container for a bulk rest of <span id="bulkTime" class="time-highlight">60 mins</span> at <span id="methodTemp1">20</span>°C.</li>
+      <li>Split the master dough into individual portions of <span id="methodBallWeight">250</span>g each.</li>
+      <li>Form into tight, smooth dough balls.</li>
+      <li>Place in your proofing tray and leave to ferment for <span id="ballTime" class="time-highlight">16 hours</span> at <span id="methodTemp2">20</span>°C before stretching and baking.</li>
+    </ol>
+  </div>
+
   <script>
     function calculateYeastRatio(timeHours, tempC) {
       if (timeHours <= 0) return 0;
@@ -68,7 +92,7 @@
     function calculate() {
       const ballWeight = parseFloat(document.getElementById('ballWeight').value) || 0;
       const numBalls = parseFloat(document.getElementById('numBalls').value) || 0;
-      const hours = parseFloat(document.getElementById('hours').value) || 24;
+      const hours = parseFloat(document.getElementById('hours').value) || 16;
       const temp = parseFloat(document.getElementById('temp').value) || 20;
 
       const totalDough = ballWeight * numBalls;
@@ -78,14 +102,15 @@
       const saltRatio = 0.03;  // 3% Salt
       const yeastRatio = calculateYeastRatio(hours, temp);
 
-      // Total weight % = 100% (Flour) + Water% + Salt% + Yeast%
       const totalPercentageRatio = 1.0 + waterRatio + saltRatio + yeastRatio;
-
-      // Flour weight = Total Dough / Total Percentage Sum
       const flour = totalDough / totalPercentageRatio;
+      const totalWater = flour * waterRatio;
+      const salt = flour * saltRatio;
+      const yeast = flour * yeastRatio;
 
       const yeastPct = yeastRatio * 100;
 
+      // Update Ingredient Table
       const ingredients = [
         { name: "Flour", ratio: 1.0, decimals: 1 },
         { name: "Water", ratio: waterRatio, decimals: 1 },
@@ -108,6 +133,38 @@
           <td>${qty} g</td>
         </tr>`;
       }
+
+      // Update Dynamic Method Text & Quantities
+      const mainWater = totalWater * 0.90;
+      const splashWater = totalWater * 0.10;
+
+      document.getElementById('waterMain').textContent = mainWater.toFixed(0);
+      document.getElementById('yeastQty').textContent = yeast.toFixed(2);
+      document.getElementById('flourQty').textContent = flour.toFixed(0);
+      document.getElementById('saltQty').textContent = salt.toFixed(1);
+      document.getElementById('waterSplash').textContent = splashWater.toFixed(0);
+      
+      document.getElementById('methodBallWeight').textContent = ballWeight;
+      document.getElementById('methodTemp1').textContent = temp;
+      document.getElementById('methodTemp2').textContent = temp;
+
+      // Dynamic Timing Calculations
+      // Bulk ferment dynamically scales (approx 10% of balled time, bounded between 30 and 120 mins)
+      let bulkMinutes = Math.round((hours * 0.10) * 60);
+      if (bulkMinutes < 30) bulkMinutes = 30;
+      if (bulkMinutes > 120) bulkMinutes = 120;
+
+      const bulkText = bulkMinutes >= 60 
+        ? `${(bulkMinutes / 60).toFixed(1).replace('.0', '')} hours (${bulkMinutes} mins)`
+        : `${bulkMinutes} mins`;
+
+      document.getElementById('bulkTime').textContent = bulkText;
+      
+      const ballText = hours >= 1 
+        ? `${hours} hours` 
+        : `${Math.round(hours * 60)} mins`;
+        
+      document.getElementById('ballTime').textContent = ballText;
     }
 
     calculate();
