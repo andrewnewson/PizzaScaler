@@ -8,10 +8,12 @@
     body { font-family: system-ui, -apple-system, sans-serif; max-width: 500px; margin: 30px auto; padding: 20px; background: #f9f9f9; }
     .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
     h2 { margin-top: 0; color: #333; }
-    .input-group { margin-bottom: 14px; }
+    .input-row { display: flex; gap: 12px; }
+    .input-group { flex: 1; margin-bottom: 14px; }
     label { display: block; margin-bottom: 4px; font-weight: 600; color: #555; font-size: 14px; }
     input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    .summary-box { background: #eef6ff; padding: 12px; border-radius: 6px; font-weight: 600; color: #1e40af; margin-bottom: 16px; text-align: center; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
     th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
     th { background: #f0f0f0; }
   </style>
@@ -20,20 +22,29 @@
   <div class="card">
     <h2>🍕 Pizza Dough Scaler</h2>
     
-    <div class="input-group">
-      <label for="flour">Flour Weight (g):</label>
-      <input type="number" id="flour" value="1000" oninput="calculate()">
+    <div class="input-row">
+      <div class="input-group">
+        <label for="ballWeight">Ball Weight (g):</label>
+        <input type="number" id="ballWeight" value="250" step="5" oninput="calculate()">
+      </div>
+      <div class="input-group">
+        <label for="numBalls">Number of Balls:</label>
+        <input type="number" id="numBalls" value="4" min="1" step="1" oninput="calculate()">
+      </div>
     </div>
 
-    <div class="input-group">
-      <label for="hours">Fermentation Time (Hours - C9):</label>
-      <input type="number" id="hours" value="24" step="0.5" oninput="calculate()">
+    <div class="input-row">
+      <div class="input-group">
+        <label for="hours">Fermentation (Hours):</label>
+        <input type="number" id="hours" value="24" step="0.5" oninput="calculate()">
+      </div>
+      <div class="input-group">
+        <label for="temp">Room Temp (°C):</label>
+        <input type="number" id="temp" value="20" step="0.5" oninput="calculate()">
+      </div>
     </div>
 
-    <div class="input-group">
-      <label for="temp">Room Temp (°C - D9):</label>
-      <input type="number" id="temp" value="20" step="0.5" oninput="calculate()">
-    </div>
+    <div id="summary" class="summary-box">Total Dough: 1000g</div>
 
     <table>
       <thead>
@@ -50,20 +61,29 @@
   <script>
     function calculateYeastRatio(timeHours, tempC) {
       if (timeHours <= 0) return 0;
-      
-      // Exact translation of: 0.00035 * (24 / C9) * (2.2 ^ ((20 - D9) / 10))
+      // 0.00035 * (24 / time) * (2.2 ^ ((20 - temp) / 10))
       return 0.00035 * (24 / timeHours) * Math.pow(2.2, (20 - tempC) / 10);
     }
 
     function calculate() {
-      const flour = parseFloat(document.getElementById('flour').value) || 0;
+      const ballWeight = parseFloat(document.getElementById('ballWeight').value) || 0;
+      const numBalls = parseFloat(document.getElementById('numBalls').value) || 0;
       const hours = parseFloat(document.getElementById('hours').value) || 24;
       const temp = parseFloat(document.getElementById('temp').value) || 20;
 
+      const totalDough = ballWeight * numBalls;
+      document.getElementById('summary').textContent = `Total Dough: ${totalDough.toFixed(0)}g (${numBalls} × ${ballWeight}g)`;
+
       const waterRatio = 0.62; // 62% Hydration
       const saltRatio = 0.03;  // 3% Salt
-      
       const yeastRatio = calculateYeastRatio(hours, temp);
+
+      // Total weight % = 100% (Flour) + Water% + Salt% + Yeast%
+      const totalPercentageRatio = 1.0 + waterRatio + saltRatio + yeastRatio;
+
+      // Flour weight = Total Dough / Total Percentage Sum
+      const flour = totalDough / totalPercentageRatio;
+
       const yeastPct = yeastRatio * 100;
 
       const ingredients = [
